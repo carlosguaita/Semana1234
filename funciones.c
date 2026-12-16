@@ -2,161 +2,137 @@
 #include <string.h>
 #include "funciones.h"
 
-float validarFloatRango(float a, float b){
-    float num;
-    int val;
-    do
-    {
-        val = scanf("%f",&num);
-        while ((getchar())!='\n');
-        if (num < a || num > b || val != 1)
-        {
-            printf("Error: el valor ingresado es incorrecto\n");
+static int cargarRegistros(const char *archivo, void *registros,
+                           size_t tamRegistro, int capacidad) {
+    FILE *f;
+    size_t leidos;
+
+    if (registros == NULL || capacidad <= 0) {
+        return 0;
+    }
+
+    f = fopen(archivo, "rb");
+    if (f == NULL) {
+        return 0;
+    }
+
+    leidos = fread(registros, tamRegistro, (size_t)capacidad, f);
+    fclose(f);
+    return (int)leidos;
+}
+
+static int siguienteID(const char *archivo, size_t tamRegistro) {
+    FILE *f = fopen(archivo, "rb");
+    long bytes;
+    int total;
+
+    if (f == NULL) {
+        return 0;
+    }
+
+    if (fseek(f, 0, SEEK_END) != 0) {
+        fclose(f);
+        return -1;
+    }
+    bytes = ftell(f);
+    fclose(f);
+    if (bytes < 0 || bytes % (long)tamRegistro != 0) {
+        return -1;
+    }
+
+    total = (int)(bytes / (long)tamRegistro);
+    return total < MAX_REGISTROS ? total : -1;
+}
+
+static int guardarNuevo(const char *archivo, void *registro,
+                        size_t tamRegistro, int *id) {
+    FILE *f;
+    int nuevoID = siguienteID(archivo, tamRegistro);
+
+    if (nuevoID < 0) {
+        return 0;
+    }
+
+    f = fopen(archivo, "ab");
+    if (f == NULL) {
+        return 0;
+    }
+
+    *id = nuevoID;
+    if (fwrite(registro, tamRegistro, 1, f) != 1) {
+        fclose(f);
+        return 0;
+    }
+    return fclose(f) == 0;
+}
+
+static int actualizarRegistro(const char *archivo, const void *registro,
+                              size_t tamRegistro, int id) {
+    FILE *f = fopen(archivo, "rb+");
+    unsigned char buffer[sizeof(Estudiante)];
+    long posicion = 0;
+    int encontrado = 0;
+
+    if (f == NULL || tamRegistro > sizeof(buffer)) {
+        if (f != NULL) {
+            fclose(f);
         }
-    } while (num < a || num > b || val != 1);
-    return num;
-}
-
-void leerCadena(char *cadena, int n){
-    fgets(cadena,n,stdin);
-    int len = strlen(cadena) - 1;
-    cadena[len] = '\0';
-}
-
-Carrera crearCarrera(int cont){
-    Carrera carrera;
-    printf("Ingrese los datos de la carrera:\n");
-    carrera.ID = cont;
-    printf("Nombre: ");
-    leerCadena(carrera.nombre,100);
-    guardarCarrera(&carrera);
-    return carrera;
-}
-
-void editarCarrera(Carrera *carreras){
-    int idCar=0;
-    Carrera *carrera;
-    char nuevoNombre[100];
-    printf("Seleccione la carrera a editar:\n");
-    int contC = imprimirCarreras(carreras);
-    printf(">> ");
-    idCar = validarFloatRango(0,contC-1);
-    carrera = (carreras + idCar);
-    printf("Ingrese el nuevo nombre: ");
-    leerCadena(nuevoNombre,100);
-    strcpy(carrera->nombre,nuevoNombre);
-    actualizarCarrera(carrera);
-    printf("Carrera Editada\n");
-}
-
-Estudiante crearEstudiante(Carrera *carreras, int contE){
-    Estudiante estudiante;
-    int idCar=0;
-    printf("Ingrese los datos del estudiante:\n");
-    estudiante.ID = contE;
-    printf("Nombre: ");
-    leerCadena(estudiante.nombre,100);
-    printf("Edad: ");
-    estudiante.edad = validarFloatRango(1,40);
-    printf("Seleccione una carrera:\n");
-    int contC = imprimirCarreras(carreras);
-    printf(">> ");
-    idCar = validarFloatRango(0,contC-1);
-    estudiante.idCarrera = (carreras + idCar)->ID;
-    guardarEstudiante(&estudiante);
-    return estudiante;
-}
-
-Materia crearMateria(int cont){
-    Materia materia;
-    printf("Ingrese los datos de la materia:\n");
-    materia.ID = cont;
-    printf("Nombre: ");
-    leerCadena(materia.nombre,100);
-    printf("Numero de Creditos: ");
-    materia.creditos = validarFloatRango(1,4);
-    return materia;
-}
-
-int imprimirCarreras(Carrera *carreras){
-    int cont = leerTodaslasCarreras(carreras);
-    printf("ID\t\tNombre\n");
-    for (int i = 0; i < cont; i++)
-    {
-        printf("%d\t\t%s\n",(carreras + i)->ID,
-                            (carreras + i)->nombre);
+        return 0;
     }
-    return cont;
-}
 
-void imprimirMaterias(Materia *materias, int cont){
-    printf("ID\t\tNombre\t\tNum. Cred.\n");
-    for (int i = 0; i < cont; i++)
-    {
-        printf("%d\t\t%s\t\t%d\n",(materias + i)->ID,
-                                  (materias + i)->nombre,
-                                  (materias + i)->creditos);
+    while (fread(buffer, tamRegistro, 1, f) == 1) {
+        int registroID;
+        memcpy(&registroID, buffer, sizeof(registroID));
+        if (registroID == id) {
+            if (fseek(f, posicion, SEEK_SET) == 0 &&
+                fwrite(registro, tamRegistro, 1, f) == 1) {
+                encontrado = 1;
+            }
+            break;
+        }
+        posicion += (long)tamRegistro;
     }
+
+    fclose(f);
+    return encontrado;
 }
 
-int imprimirEstudiantes(Estudiante *estudiantes){
-    int cont = leerTodaslosEstudiantes(estudiantes);
-    printf("ID\t\tNombre\t\tEdad\t\tCarrera\n");
-    for (int i = 0; i < cont; i++)
-    {
-        Carrera carrera;
-        leerCarreraID(&carrera,(estudiantes + i)->idCarrera);
-        printf("%d\t\t%s\t\t%d\t\t%s\n",(estudiantes + i)->ID,
-                                        (estudiantes + i)->nombre,
-                                        (estudiantes + i)->edad,
-                                        carrera.nombre);
+int cargarCarreras(Carrera *carreras, int capacidad) {
+    return cargarRegistros("carreras.dat", carreras, sizeof(*carreras), capacidad);
+}
+
+int guardarCarrera(Carrera *carrera) {
+    if (carrera == NULL) {
+        return 0;
     }
-    return cont;
+    return guardarNuevo("carreras.dat", carrera, sizeof(*carrera), &carrera->ID);
 }
 
-void guardarCarrera(Carrera *carrera){
-    FILE *f;
-    f = fopen("carreras.dat","ab");
-    fwrite(carrera,sizeof(Carrera),1,f);
-    fclose(f);
+int actualizarCarrera(const Carrera *carrera) {
+    return carrera != NULL && actualizarRegistro(
+        "carreras.dat", carrera, sizeof(*carrera), carrera->ID);
 }
 
-void guardarEstudiante(Estudiante *estudiante){
-    FILE *f;
-    f = fopen("estudiantes.dat","ab");
-    fwrite(estudiante,sizeof(Estudiante),1,f);
-    fclose(f);
+int cargarEstudiantes(Estudiante *estudiantes, int capacidad) {
+    return cargarRegistros("estudiantes.dat", estudiantes,
+                           sizeof(*estudiantes), capacidad);
 }
 
-
-int leerTodaslasCarreras(Carrera *carreras){
-    FILE *f;
-    f = fopen("carreras.dat","rb");
-    int cont = fread(carreras,sizeof(Carrera),10,f);
-    fclose(f);
-    return cont;
+int guardarEstudiante(Estudiante *estudiante) {
+    if (estudiante == NULL) {
+        return 0;
+    }
+    return guardarNuevo("estudiantes.dat", estudiante,
+                        sizeof(*estudiante), &estudiante->ID);
 }
 
-void leerCarreraID(Carrera *carrera, int ID){
-    FILE *f;
-    f = fopen("carreras.dat","rb");
-    fseek(f,ID*sizeof(Carrera),SEEK_SET);
-    fread(carrera,sizeof(Carrera),1,f);
-    fclose(f);
+int cargarMaterias(Materia *materias, int capacidad) {
+    return cargarRegistros("materias.dat", materias, sizeof(*materias), capacidad);
 }
 
-void actualizarCarrera(Carrera *carrera){
-    FILE *f;
-    f = fopen("carreras.dat","rb+");
-    fseek(f,carrera->ID*sizeof(Carrera),SEEK_SET);
-    fwrite(carrera,sizeof(Carrera),1,f);
-    fclose(f);
-}
-
-int leerTodaslosEstudiantes(Estudiante *estudiantes){
-    FILE *f;
-    f = fopen("estudiantes.dat","rb");
-    int cont = fread(estudiantes,sizeof(Estudiante),10,f);
-    fclose(f);
-    return cont;
+int guardarMateria(Materia *materia) {
+    if (materia == NULL) {
+        return 0;
+    }
+    return guardarNuevo("materias.dat", materia, sizeof(*materia), &materia->ID);
 }
