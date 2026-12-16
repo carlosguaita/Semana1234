@@ -7,7 +7,8 @@ typedef struct{
     int ID;
     char nombre[100];
     int edad;
-    Carrera *carrera;
+    //Carrera *carrera;
+    int idCarrera;
 }Estudiante;
 
 typedef struct{
@@ -26,9 +27,15 @@ typedef struct{
 float validarFloatRango(float a, float b);
 void leerCadena(char *cadena, int n);
 Carrera crearCarrera(int cont);
-void imprimirCarreras(Carrera *carreras, int cont);
+int imprimirCarreras(Carrera *carreras);
 Materia crearMateria(int cont);
 void imprimirMaterias(Materia *materias, int cont);
-Estudiante crearEstudiante(Carrera *carreras, int contC, int contE);
-void imprimirEstudiantes(Estudiante *estudiantes, int cont);
-void editarCarrera(Carrera *carreras, int contC);
+Estudiante crearEstudiante(Carrera *carreras, int contE);
+int imprimirEstudiantes(Estudiante *estudiantes);
+void editarCarrera(Carrera *carreras);
+void guardarCarrera(Carrera *carrera);
+int leerTodaslasCarreras(Carrera *carreras);
+void guardarEstudiante(Estudiante *estudiante);
+int leerTodaslosEstudiantes(Estudiante *estudiantes);
+void leerCarreraID(Carrera *carrera, int ID);
+void actualizarCarrera(Carrera *carrera);

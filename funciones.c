@@ -29,23 +29,27 @@ Carrera crearCarrera(int cont){
     carrera.ID = cont;
     printf("Nombre: ");
     leerCadena(carrera.nombre,100);
+    guardarCarrera(&carrera);
     return carrera;
 }
 
-void editarCarrera(Carrera *carreras, int contC){
+void editarCarrera(Carrera *carreras){
     int idCar=0;
     Carrera *carrera;
+    char nuevoNombre[100];
     printf("Seleccione la carrera a editar:\n");
-    imprimirCarreras(carreras,contC);
+    int contC = imprimirCarreras(carreras);
     printf(">> ");
     idCar = validarFloatRango(0,contC-1);
     carrera = (carreras + idCar);
     printf("Ingrese el nuevo nombre: ");
-    leerCadena(carrera->nombre,100);
+    leerCadena(nuevoNombre,100);
+    strcpy(carrera->nombre,nuevoNombre);
+    actualizarCarrera(carrera);
     printf("Carrera Editada\n");
 }
 
-Estudiante crearEstudiante(Carrera *carreras, int contC, int contE){
+Estudiante crearEstudiante(Carrera *carreras, int contE){
     Estudiante estudiante;
     int idCar=0;
     printf("Ingrese los datos del estudiante:\n");
@@ -55,10 +59,11 @@ Estudiante crearEstudiante(Carrera *carreras, int contC, int contE){
     printf("Edad: ");
     estudiante.edad = validarFloatRango(1,40);
     printf("Seleccione una carrera:\n");
-    imprimirCarreras(carreras,contC);
+    int contC = imprimirCarreras(carreras);
     printf(">> ");
     idCar = validarFloatRango(0,contC-1);
-    estudiante.carrera = (carreras + idCar);
+    estudiante.idCarrera = (carreras + idCar)->ID;
+    guardarEstudiante(&estudiante);
     return estudiante;
 }
 
@@ -73,13 +78,15 @@ Materia crearMateria(int cont){
     return materia;
 }
 
-void imprimirCarreras(Carrera *carreras, int cont){
+int imprimirCarreras(Carrera *carreras){
+    int cont = leerTodaslasCarreras(carreras);
     printf("ID\t\tNombre\n");
     for (int i = 0; i < cont; i++)
     {
         printf("%d\t\t%s\n",(carreras + i)->ID,
                             (carreras + i)->nombre);
     }
+    return cont;
 }
 
 void imprimirMaterias(Materia *materias, int cont){
@@ -92,13 +99,64 @@ void imprimirMaterias(Materia *materias, int cont){
     }
 }
 
-void imprimirEstudiantes(Estudiante *estudiantes, int cont){
+int imprimirEstudiantes(Estudiante *estudiantes){
+    int cont = leerTodaslosEstudiantes(estudiantes);
     printf("ID\t\tNombre\t\tEdad\t\tCarrera\n");
     for (int i = 0; i < cont; i++)
     {
+        Carrera carrera;
+        leerCarreraID(&carrera,(estudiantes + i)->idCarrera);
         printf("%d\t\t%s\t\t%d\t\t%s\n",(estudiantes + i)->ID,
                                         (estudiantes + i)->nombre,
                                         (estudiantes + i)->edad,
-                                        (estudiantes + i)->carrera->nombre);
+                                        carrera.nombre);
     }
+    return cont;
+}
+
+void guardarCarrera(Carrera *carrera){
+    FILE *f;
+    f = fopen("carreras.dat","ab");
+    fwrite(carrera,sizeof(Carrera),1,f);
+    fclose(f);
+}
+
+void guardarEstudiante(Estudiante *estudiante){
+    FILE *f;
+    f = fopen("estudiantes.dat","ab");
+    fwrite(estudiante,sizeof(Estudiante),1,f);
+    fclose(f);
+}
+
+
+int leerTodaslasCarreras(Carrera *carreras){
+    FILE *f;
+    f = fopen("carreras.dat","rb");
+    int cont = fread(carreras,sizeof(Carrera),10,f);
+    fclose(f);
+    return cont;
+}
+
+void leerCarreraID(Carrera *carrera, int ID){
+    FILE *f;
+    f = fopen("carreras.dat","rb");
+    fseek(f,ID*sizeof(Carrera),SEEK_SET);
+    fread(carrera,sizeof(Carrera),1,f);
+    fclose(f);
+}
+
+void actualizarCarrera(Carrera *carrera){
+    FILE *f;
+    f = fopen("carreras.dat","rb+");
+    fseek(f,carrera->ID*sizeof(Carrera),SEEK_SET);
+    fwrite(carrera,sizeof(Carrera),1,f);
+    fclose(f);
+}
+
+int leerTodaslosEstudiantes(Estudiante *estudiantes){
+    FILE *f;
+    f = fopen("estudiantes.dat","rb");
+    int cont = fread(estudiantes,sizeof(Estudiante),10,f);
+    fclose(f);
+    return cont;
 }

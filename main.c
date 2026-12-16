@@ -28,10 +28,10 @@ int main (int argc, char *argv[]) {
             contC++;
             break;
         case 2:
-            imprimirCarreras(carreras,contC);
+            contC = imprimirCarreras(carreras);
             break;
         case 3:
-            editarCarrera(carreras,contC);
+            editarCarrera(carreras);
             break;
         case 4:
             materias[contM] = crearMateria(contM);
@@ -41,11 +41,11 @@ int main (int argc, char *argv[]) {
             imprimirMaterias(materias,contM);
             break;
         case 6:
-            estudiantes[contE] = crearEstudiante(carreras,contC,contE);
+            estudiantes[contE] = crearEstudiante(carreras,contE);
             contE++;
             break;
         case 7:
-            imprimirEstudiantes(estudiantes,contE);
+            contE = imprimirEstudiantes(estudiantes);
             break;
         default:
             break;
